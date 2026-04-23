@@ -2,7 +2,7 @@
     "name": "TransWriter",
     "icon": "transwriter.svg",
     "identifier": "com.tallfish.transwriter",
-    "description": "send the selected text to OpenAI and translate to language what u selected",
+    "description": "Translate selected text via LLM",
     "popclipVersion": 4069,
     "entitlements": [
         "network"
@@ -10,28 +10,33 @@
     "module": "main.js",
     "options": [
         {
-            "identifier": "model",
-            "label": "Model Provider",
+            "identifier": "modelName",
+            "label": "Model",
             "type": "multiple",
             "values": [
-                "ChatGPT OpenAI",
-                "Moonshot AI",
-                "Azure OpenAI"
+                "moonshot-v1-auto",
+                "kimi-k2.6",
+                "MiniMax-M2.7-highspeed",
+                "gpt-5.4",
+                "custom"
+            ],
+            "valueLabels": [
+                "Kimi V1 Auto",
+                "Kimi K2.6",
+                "MiniMax M2.7 Highspeed",
+                "Azure OpenAI - GPT 5.4",
+                "Custom Model"
             ]
         },
         {
             "identifier": "url",
-            "label": "Url",
-            "type": "string"
+            "label": "Custom API Endpoint",
+            "type": "string",
+            "description": "Only used when Model is set to Custom Model"
         },
         {
             "identifier": "apikey",
             "label": "API-Key",
-            "type": "string"
-        },
-        {
-            "identifier": "apiModel",
-            "label": "Model",
             "type": "string"
         },
         {
@@ -63,6 +68,21 @@
                 "Español(Spanish)",
                 "Português(Portuguese)",
                 "العربية(Arabic)"
+            ]
+        },
+        {
+            "identifier": "tone",
+            "label": "Translation Style",
+            "type": "multiple",
+            "values": [
+                "Formal",
+                "Casual",
+                "Technical"
+            ],
+            "valueLabels": [
+                "Formal (正式)",
+                "Casual (口语化)",
+                "Technical (技术文档)"
             ]
         },
         {

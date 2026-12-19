@@ -1,29 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 
-function formatJson(jsonString) {
-    const jsonData = JSON.parse(jsonString);
-    return JSON.stringify(jsonData, null, 4);
-}
-
-function compressJson(jsonString) {
-    const jsonData = JSON.parse(jsonString);
-    return JSON.stringify(jsonData);
-}
-
-function decodeUnicode(str) {
-    return str.replace(/\\u[\dA-F]{4}/gi, function (match) {
-        return String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16));
-    });
-}
-
 function handleJsonString(originContent, shouldCompress) {
-    const decodeUnicodeContent = decodeUnicode(originContent);
-    if (shouldCompress) {
-        return compressJson(decodeUnicodeContent);
-    } else {
-        return formatJson(decodeUnicodeContent);
-    }
+    // Only the JSON parser can distinguish Unicode escapes from literal backslashes.
+    const value = JSON.parse(originContent);
+    return JSON.stringify(value, null, shouldCompress ? 0 : 4);
 }
 
 function shouldCompress(options) {

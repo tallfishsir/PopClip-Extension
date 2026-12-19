@@ -11,21 +11,6 @@ const ENDPOINTS = {
     "kimi-k3.1-pro-highspeed": "https://api.moonshot.cn/v1/chat/completions",
 };
 
-function requestInfo(options, messages) {
-    const model = options.modelName;
-    const url = ENDPOINTS[model];
-    if (typeof url !== "string") throw new Error("请选择支持的模型");
-    const key = options.apikey?.trim();
-    if (!key) throw new Error("请填写所选模型的 API-Key");
-
-    const headers = {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${key}`,
-    };
-    const body = { model, messages, reasoning_effort: "low" };
-    return axios.post(url, body, { headers, timeout: 60000 });
-}
-
 function makeMessage(input, options) {
     const messages = [];
     const originContent = input.text;
@@ -37,33 +22,57 @@ function makeMessage(input, options) {
 }
 
 const chat = async (input, options) => {
-    const messages = makeMessage(input, options);
+    const model = options.modelName;
+    const url = ENDPOINTS[model];
+    if (typeof url !== "string") {
+        popclip.showText("请选择支持的模型");
+        return null;
+    }
+    const key = options.apikey?.trim();
+    if (!key) {
+        popclip.showText("请填写所选模型的 API-Key");
+        return null;
+    }
+
+    const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`,
+    };
+    const body = { model, messages: makeMessage(input, options), reasoning_effort: "low" };
+    let response;
     try {
-        const { data } = await requestInfo(options, messages);
-        const originContent = input.text;
-        const result = data.choices[0].message.content.trim();
-        if (options.afterAction === "replace") {
-            popclip.pasteText(result);
-        } else if (options.afterAction === "append") {
-            popclip.pasteText(originContent.trim() + '\n' + result);
-        } else {
-            popclip.copyText(result);
-        }
-    } catch (e) {
-        popclip.showText(getErrorInfo(e));
+        response = await axios.post(url, body, { headers, timeout: 60000 });
+    } catch (error) {
+        popclip.showText(getErrorInfo(error));
+        return null;
+    }
+
+    const data = response?.data;
+    const choice = Array.isArray(data?.choices) ? data.choices[0] : undefined;
+    const content = choice?.message?.content;
+    if (data?.error || choice?.finish_reason !== "stop" || choice.message?.refusal ||
+        typeof content !== "string" || !content.trim()) {
+        popclip.showText("未收到完整有效的译文，已保留原文");
+        return null;
+    }
+
+    const result = content.trim();
+    if (options.afterAction === "replace") {
+        await popclip.pasteText(result);
+    } else if (options.afterAction === "append") {
+        await popclip.pasteText(input.text.trim() + '\n' + result);
+    } else {
+        await popclip.copyText(result);
     }
     return null;
 };
 
 function getErrorInfo(error) {
-    if (typeof error === "object" && error !== null && "response" in error) {
-        const response = error.response;
-        const data = response && response.data;
-        const message = (data && data.error && data.error.message) || (data && data.message) || JSON.stringify(data);
-        return `Message from API (code ${response && response.status}): ${message}`;
-    } else {
-        return String(error);
-    }
+    // Provider and transport messages may echo the selection or API key.
+    const status = error?.response?.status;
+    if (status === 401 || status === 403) return "请检查模型访问权限和 API Key";
+    if (Number.isInteger(status) && status >= 400 && status <= 599) return `翻译请求失败 (HTTP ${status})`;
+    return "翻译请求失败，请检查网络或接口地址";
 }
 exports.getErrorInfo = getErrorInfo;
 // export the actions

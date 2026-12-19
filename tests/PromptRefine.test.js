@@ -18,7 +18,7 @@ const draft = "  先查一下原因，别改\n";
 const result = "请先排查原因，不要修改。";
 const complete = { message: { content: result }, finish_reason: "stop" };
 
-function setup({ config = refine, choice = complete, error, canPaste = true } = {}) {
+function setup({ config = refine, choice = complete, data = { choices: [choice] }, error, canPaste = true } = {}) {
     const script = fs.readFileSync(path.join(__dirname, "..", config.name + ".popclipext", config.module), "utf8");
     const defaults = Object.fromEntries(config.options.map(o => [o.identifier, o.defaultValue ?? o.values?.[0] ?? ""]));
     const requests = [];
@@ -35,7 +35,7 @@ function setup({ config = refine, choice = complete, error, canPaste = true } = 
     const axios = { async post(url, body, options) {
         requests.push({ url, body, options });
         if (error) throw error;
-        return { data: { choices: [choice] } };
+        return { data };
     } };
     const exports = {};
     vm.runInNewContext(script, { exports, popclip, URL, require: name => {
@@ -92,7 +92,13 @@ for (const config of [refine, translate]) {
             else await run(settings);
         }
         assert.equal(requests.length, 0);
-        assert.ok(outputs.every(row => row[0] === "notice"));
+        if (config === translate) {
+            assert.deepEqual(outputs.map(row => row[0]), ["notice", "notice", "notice"]);
+            assert.match(outputs[0][1], /API-Key/);
+            assert.match(outputs[1][1], /模型/);
+        } else {
+            assert.deepEqual(outputs, []);
+        }
     });
 
     test(config.name + " appends or copies only when selected in Action", async () => {
@@ -100,6 +106,22 @@ for (const config of [refine, translate]) {
         await run({ afterAction: "append" }, "原文");
         await run({ afterAction: "copy" });
         assert.deepEqual(outputs, [["paste", "原文\n" + result], ["copy", result]]);
+    });
+
+    test(config.name + " leaves the selection and clipboard intact on invalid or refused replies", async () => {
+        const invalid = [
+            null, {}, { ...complete, message: { content: " \n" } }, { ...complete, message: { content: [] } },
+            { ...complete, finish_reason: "length" }, { ...complete, finish_reason: "content_filter" },
+            { ...complete, finish_reason: null }, { message: complete.message },
+            { ...complete, message: { content: result, refusal: "declined" } },
+        ];
+        for (const choice of invalid) {
+            const { run, outputs } = setup({ config, choice });
+            for (const afterAction of ["replace", "append", "copy"]) {
+                await run({ afterAction });
+            }
+            assert.deepEqual(outputs.map(row => row[0]), ["notice", "notice", "notice"]);
+        }
     });
 }
 
@@ -120,17 +142,35 @@ test("read-only contexts copy, unchanged selections are left in place", async ()
     assert.deepEqual(same.outputs, [["success"]]);
 });
 
-test("empty, truncated, malformed and refused responses never overwrite text", async () => {
-    for (const choice of [null, {}, { ...complete, message: { content: " " } }, { ...complete, message: { content: [] } },
-        { ...complete, finish_reason: "length" }, { ...complete, finish_reason: null },
-        { ...complete, message: { content: result, refusal: "declined" } }]) {
-        const { run, outputs } = setup({ choice });
+test("TransWriter rejects malformed envelopes and conflicting error responses", async () => {
+    for (const data of [null, {}, { choices: [] }, { choices: { 0: complete } },
+        { choices: [complete], error: { message: "test-key" } }]) {
+        const { run, outputs } = setup({ config: translate, data });
         await run();
         assert.deepEqual(outputs.map(row => row[0]), ["notice"]);
+        assert.doesNotMatch(outputs[0][1], /test-key/);
     }
 });
 
-test("API failures do not reveal server details or change the selection", async () => {
+test("TransWriter never displays raw provider, HTTP status text or transport errors", async () => {
+    for (const error of [
+        { response: { status: 401, data: { error: { message: "test-key" } } } },
+        { response: { status: 403, data: { message: "test-key" } } },
+        { response: { status: 429, data: { message: "test-key" } } },
+        { response: { status: 500, data: { debug: "test-key" } } },
+        { response: { status: "500 test-key", data: "test-key" } },
+        new Error("test-key"),
+    ]) {
+        const { run, requests, outputs } = setup({ config: translate, error });
+        await run();
+        assert.equal(requests.length, 1);
+        assert.deepEqual(outputs.map(row => row[0]), ["notice"]);
+        assert.doesNotMatch(outputs[0][1], /test-key/);
+        if (error.response?.status === 429) assert.match(outputs[0][1], /429/);
+    }
+});
+
+test("PromptRefine API failures do not reveal server details or change the selection", async () => {
     for (const status of [401, 403, 429, 500, undefined]) {
         const error = status ? { response: { status, data: { message: "test-key" } } } : new Error("test-key");
         const { run, outputs, requests } = setup({ error });

@@ -20,7 +20,7 @@ After completing the operation, you can choose from the following three actions 
 
 ## TransWriter
 
-This extension uses OpenAI's capabilities to translate the selected content into your target language. Currently, it supports API calls for both OpenAI and Azure OpenAI.
+Choose a model from DeepSeek, GLM, OpenAI or Kimi, enter its **API-Key**, and set the target language and translation style. TransWriter stores its key in the local Keychain. If the field is empty after upgrading, re-enter the key. When switching providers, update the key as well.
 
 After completing the operation, you can choose from the following three actions to modify the original data:
 

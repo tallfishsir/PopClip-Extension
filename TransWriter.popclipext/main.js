@@ -4,40 +4,25 @@ exports.actions = exports.getErrorInfo = void 0;
 
 const axios = require("axios");
 
-const KIMI_DEFAULT_URL = 'https://api.moonshot.cn/v1/chat/completions';
-const AZURE_DEFAULT_URL = 'https://azureoai-otter-3.openai.azure.com/openai/deployments/gpt-5.4/chat/completions?api-version=2025-04-01-preview';
-const MINIMAX_DEFAULT_URL = 'https://api.minimaxi.com/v1/chat/completions';
-
-function isKimiModel(modelName) {
-    return modelName.startsWith('kimi-') || modelName.startsWith('moonshot-');
-}
-
-function isMiniMaxModel(modelName) {
-    return modelName.startsWith('MiniMax-');
-}
-
-function getRequestUrl(options) {
-    const modelName = options.modelName;
-    if (modelName === 'custom') {
-        if (!options.url) throw new Error('Custom API Endpoint is required when using Custom Model');
-        return options.url;
-    }
-    if (isKimiModel(modelName)) return KIMI_DEFAULT_URL;
-    if (isMiniMaxModel(modelName)) return MINIMAX_DEFAULT_URL;
-    return AZURE_DEFAULT_URL;
-}
+const ENDPOINTS = {
+    "deepseek-flash": "https://api.deepseek.com/chat/completions",
+    "glm-5.3-flash": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+    "gpt-6.2-sol": "https://api.openai.com/v1/chat/completions",
+    "kimi-k3.1-pro-highspeed": "https://api.moonshot.cn/v1/chat/completions",
+};
 
 function requestInfo(options, messages) {
-    const headers = { 'Content-Type': 'application/json' };
-    const body = { messages };
-    const modelName = options.modelName;
-    if (modelName === 'custom' || isKimiModel(modelName) || isMiniMaxModel(modelName)) {
-        headers['Authorization'] = `Bearer ${options.apikey}`;
-        if (modelName !== 'custom') body.model = modelName;
-    } else {
-        headers['api-key'] = options.apikey;
-    }
-    const url = getRequestUrl(options);
+    const model = options.modelName;
+    const url = ENDPOINTS[model];
+    if (typeof url !== "string") throw new Error("请选择支持的模型");
+    const key = options.apikey?.trim();
+    if (!key) throw new Error("请填写所选模型的 API-Key");
+
+    const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`,
+    };
+    const body = { model, messages, reasoning_effort: "low" };
     return axios.post(url, body, { headers, timeout: 60000 });
 }
 
@@ -73,7 +58,9 @@ const chat = async (input, options) => {
 function getErrorInfo(error) {
     if (typeof error === "object" && error !== null && "response" in error) {
         const response = error.response;
-        return `Message from OpenAI (code ${response.status}): ${response.data.error.message}`;
+        const data = response && response.data;
+        const message = (data && data.error && data.error.message) || (data && data.message) || JSON.stringify(data);
+        return `Message from API (code ${response && response.status}): ${message}`;
     } else {
         return String(error);
     }

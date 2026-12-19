@@ -3,7 +3,7 @@
     "icon": "transwriter.svg",
     "identifier": "com.tallfish.transwriter",
     "description": "Translate selected text via LLM",
-    "popclipVersion": 4069,
+    "popclipVersion": 4508,
     "entitlements": [
         "network"
     ],
@@ -14,30 +14,23 @@
             "label": "Model",
             "type": "multiple",
             "values": [
-                "moonshot-v1-auto",
-                "kimi-k2.6",
-                "MiniMax-M2.7-highspeed",
-                "gpt-5.4",
-                "custom"
+                "deepseek-flash",
+                "glm-5.3-flash",
+                "gpt-6.2-sol",
+                "kimi-k3.1-pro-highspeed"
             ],
             "valueLabels": [
-                "Kimi V1 Auto",
-                "Kimi K2.6",
-                "MiniMax M2.7 Highspeed",
-                "Azure OpenAI - GPT 5.4",
-                "Custom Model"
+                "DeepSeek - V4.1 Flash",
+                "GLM - 5.3 Flash",
+                "ChatGPT - GPT-6.2 Sol",
+                "Kimi - K3.1 Pro Highspeed"
             ]
-        },
-        {
-            "identifier": "url",
-            "label": "Custom API Endpoint",
-            "type": "string",
-            "description": "Only used when Model is set to Custom Model"
         },
         {
             "identifier": "apikey",
             "label": "API-Key",
-            "type": "string"
+            "type": "secret",
+            "keychain": "local"
         },
         {
             "identifier": "language",

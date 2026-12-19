@@ -1,0 +1,49 @@
+{
+    "name": "PromptRefine",
+    "icon": "promptrefine.svg",
+    "identifier": "com.tallfish.promptrefine",
+    "description": "Refine the selected draft into a ready-to-send instruction for an AI agent.",
+    "popclipVersion": 5992,
+    "entitlements": ["network"],
+    "module": "main.js",
+    "options": [
+        {
+            "identifier": "modelName",
+            "label": "Model",
+            "type": "multiple",
+            "values": [
+                "deepseek-flash",
+                "glm-5.3-flash",
+                "gpt-6.2-sol",
+                "kimi-k3.1-pro-highspeed"
+            ],
+            "valueLabels": [
+                "DeepSeek - V4.1 Flash",
+                "GLM - 5.3 Flash",
+                "ChatGPT - GPT-6.2 Sol",
+                "Kimi - K3.1 Pro Highspeed"
+            ]
+        },
+        {
+            "identifier": "apikey",
+            "label": "API-Key",
+            "type": "secret",
+            "keychain": "local"
+        },
+        {
+            "identifier": "afterAction",
+            "label": "Action",
+            "type": "multiple",
+            "values": [
+                "replace",
+                "append",
+                "copy"
+            ],
+            "valueLabels": [
+                "Replace origin text",
+                "Append with newline",
+                "Save to clipboard"
+            ]
+        }
+    ]
+}

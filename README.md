@@ -28,6 +28,18 @@ After completing the operation, you can choose from the following three actions 
 - Append with newline
 - Save to Clipboard
 
+## PromptRefine
+
+Select a draft instruction and click PromptRefine to rewrite it for an AI agent. The extension keeps short questions brief and adds relevant detail to rough requests across coding, configuration, research, product analysis, writing and everyday conversation.
+
+1. Double-click [PromptRefine.popclipext](PromptRefine.popclipext) in Finder to install it in PopClip 2026.7 or later.
+2. Select a **Model** from DeepSeek, GLM, OpenAI or Kimi. Enter the matching **API-Key** and update it whenever you switch providers. PromptRefine stores one key in the local Keychain, independently of TransWriter.
+3. Set **Action** to replace the selection (default), append the result on a new line or copy it to the clipboard. If pasting is unavailable, PromptRefine copies the result. Review the text before sending it.
+
+Each click sends the selection with the built-in instructions to the selected provider. The extension does not read chat history or send the resulting draft to your agent. Empty, refused or incomplete responses leave the selection unchanged.
+
+Run the offline checks with `node --test tests/PromptRefine.test.js`.
+
 ## ChatGPTs
 
 This extension allows users to set their own custom prompt to achieve more flexible functionality.Currently, it supports API calls for both OpenAI and Azure OpenAI.
